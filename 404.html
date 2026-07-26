@@ -33,11 +33,9 @@
 
   <script>
     (function () {
-      // Fill these in once the app is LIVE in each store — the page will then
-      // send not-installed users there automatically. While empty, users see
-      // the install note instead (a dead store link would show a 404).
-      var PLAY_STORE_URL = '';
-      var APP_STORE_URL = '';
+      // Both apps are live as of 2026-07-26 - send not-installed users there.
+      var PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.getoutthere';
+      var APP_STORE_URL = 'https://apps.apple.com/us/app/getoutthere-ai-trip-planner/id6749706106';
 
       // /trip/<id>  ->  tripId
       var m = location.pathname.match(/\/trip\/([a-zA-Z0-9]+)/);
