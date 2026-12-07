@@ -14,9 +14,8 @@ https://link.getouttheretravelapp.com/trip/<id>            (index.html)
 ## Current status of the files
 
 - `apple-app-site-association` — Team ID `ZC7LDM9583` + bundle ID filled in. ✅
-- `assetlinks.json` — contains the **debug** keystore SHA-256. Before the Play
-  Store release, ADD the Play App Signing fingerprint to the same array
-  (Play Console → Setup → App integrity).
+- `assetlinks.json` — Play App Signing SHA-256 (what installs from the Play Store
+  are signed with) plus the debug keystore SHA-256 for local testing. ✅
 - `trip/index.html` — `REPLACE_APP_STORE_URL` still pending; the page hides the
   App Store button until it's filled in (do this once the app is live).
 - `CNAME` — tells GitHub Pages the custom domain. Do not delete.
