@@ -2,11 +2,15 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["ZC7LDM9583.org.reactjs.native.example.GetOutThere"],
+        "appIDs": ["6DN3WNX5G7.org.reactjs.native.example.GetOutThere"],
         "components": [
           {
             "/": "/trip/*",
             "comment": "Opens a shared trip in the app"
+          },
+          {
+            "/": "/join/*",
+            "comment": "Opens a trip invite in the app"
           }
         ]
       }

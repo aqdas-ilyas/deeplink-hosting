@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GetOutThere — View Trip</title>
+  <title>GetOutThere — Open Trip</title>
   <!-- Open Graph tags give a rich preview when the link is shared -->
   <meta property="og:title" content="Check out this trip on GetOutThere" />
   <meta property="og:description" content="Open this trip in the GetOutThere app." />
@@ -11,9 +11,8 @@
   <style>
     :root { --navy:#001A3B; }
     * { box-sizing:border-box; }
-    /* Full-bleed navy, styled like the app's splash screen. No buttons on this
-       page by design — it either opens the app, redirects to a store (once the
-       app is live there), or shows a single install note. */
+    /* Full-bleed navy, styled like the app's splash screen. On a phone the page
+       tries the app first and keeps two buttons for when that does not happen. */
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
       background:var(--navy); display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px; }
     .wrap { text-align:center; }
@@ -22,13 +21,22 @@
       border:3px solid rgba(255,255,255,.25); border-top-color:#fff; animation:spin .8s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
     #note { display:none; margin:0 auto; color:rgba(255,255,255,.85); font-size:15px; line-height:1.5; max-width:300px; }
+    #actions { display:none; margin:26px auto 0; max-width:280px; }
+    #actions a { display:block; margin-top:12px; padding:14px 18px; border-radius:16px; font-size:16px; font-weight:600; text-decoration:none; }
+    #open { background:#fff; color:var(--navy); }
+    #get { border:1.5px solid rgba(255,255,255,.55); color:#fff; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h2>GetOutThere</h2>
     <div id="spin" class="spinner"></div>
-    <p id="note">Install the GetOutThere app to view this trip.</p>
+    <p id="note">Open this link on your phone to view the trip in the GetOutThere app.</p>
+    <div id="actions">
+      <a id="open" href="#">Open in GetOutThere</a>
+      <a id="get" href="#">Get the app</a>
+      <p style="color:rgba(255,255,255,.7); font-size:13px; line-height:1.5">Just installed it? Come back to this link and tap Open.</p>
+    </div>
   </div>
 
   <script>
@@ -37,72 +45,44 @@
       var PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.getoutthere';
       var APP_STORE_URL = 'https://apps.apple.com/us/app/getoutthere-ai-trip-planner/id6749706106';
 
-      // /trip/<id>  ->  tripId
-      var m = location.pathname.match(/\/trip\/([a-zA-Z0-9]+)/);
-      var tripId = m ? m[1] : '';
-      var appLink = 'getoutthere://trip/' + tripId;
-
-      // Deferred deep linking (free): stash the target so the app can read it
-      // from the clipboard on first launch after a fresh install.
-      try { if (navigator.clipboard) navigator.clipboard.writeText(appLink); } catch (e) {}
+      // /trip/<id> is a shared trip, /join/<code> an invite to plan one.
+      var m = location.pathname.match(/\/(trip|join)\/([A-Za-z0-9_-]+)/);
+      var kind = m ? m[1] : '';
+      var id = m ? m[2] : '';
+      var appLink = 'getoutthere://' + kind + '/' + id;
 
       var ua = navigator.userAgent || '';
       var isIOS = /iPhone|iPad|iPod/i.test(ua);
       var isAndroid = /Android/i.test(ua);
 
-      // If the app opens, this page is hidden — nothing else should happen.
-      // Only visibilitychange/pagehide are trusted: `blur` also fires for the
-      // harmless "cannot open page" alert on iOS, which is NOT the app opening.
-      var appOpened = false;
-      var attemptDone = false;
-      document.addEventListener('visibilitychange', function () {
-        if (document.hidden) {
-          appOpened = true;
-        } else if (attemptDone) {
-          // Loaded in a background tab: settle now that the user can see it.
-          settle();
-        }
-      });
-      window.addEventListener('pagehide', function () { appOpened = true; });
+      function show(elementId, how) { document.getElementById(elementId).style.display = how; }
 
-      // Called after the open-the-app attempt had its chance: either move on
-      // to the store (when live) or swap the spinner for the install note.
-      function settle() {
-        if (appOpened || document.hidden) return;
-        var store = isIOS ? APP_STORE_URL : (isAndroid ? PLAY_STORE_URL : '');
-        if (store) { window.location = store; return; }
-        document.getElementById('spin').style.display = 'none';
-        document.getElementById('note').style.display = 'block';
+      // Desktop or no id: nothing to open.
+      if (!id || !(isAndroid || isIOS)) {
+        show('spin', 'none');
+        show('note', 'block');
+        return;
       }
-      function finishAttempt() { attemptDone = true; settle(); }
 
-      // Note: with the app installed, Universal Links / App Links normally open
-      // it straight from the tap and this page never loads. Reaching this page
-      // means the link was opened in a browser context, so:
-      if (tripId && (isAndroid || isIOS)) {
-        // Let the splash show for ~2s before moving — feels deliberate, and
-        // some in-app browsers ignore redirects fired instantly on load.
-        setTimeout(function () {
-          if (appOpened) return;
-          if (isAndroid) {
-            // Chrome opens the app natively via intent:// when it's installed.
-            // The Play fallback is attached only once the listing is live.
-            window.location =
-              'intent://trip/' + tripId +
-              '#Intent;scheme=getoutthere;package=com.getoutthere' +
-              (PLAY_STORE_URL ? ';S.browser_fallback_url=' + encodeURIComponent(PLAY_STORE_URL) : '') +
-              ';end';
-          } else {
-            // Opens the app if installed; otherwise iOS shows a dismissable
-            // alert and settle() takes over.
-            window.location = appLink;
-          }
-          setTimeout(finishAttempt, 2000);
-        }, 2000);
-      } else {
-        // Desktop or no trip id — nothing to auto-open.
-        finishAttempt();
-      }
+      // Chrome on Android opens the app natively via intent://, and goes to Play
+      // by itself when the app is not installed.
+      var openUrl = isAndroid
+        ? 'intent://' + kind + '/' + id + '#Intent;scheme=getoutthere;package=com.getoutthere' +
+          ';S.browser_fallback_url=' + encodeURIComponent(PLAY_STORE_URL) + ';end'
+        : appLink;
+      document.getElementById('open').href = openUrl;
+      document.getElementById('get').href = isAndroid ? PLAY_STORE_URL : APP_STORE_URL;
+
+      // With the app installed, Universal Links / App Links normally open it
+      // straight from the tap and this page never loads. Reaching it means the
+      // link was opened in a browser, so try the app once, then leave the buttons.
+      // No automatic jump to the App Store: it would cover iOS's "Open in
+      // GetOutThere?" question before the person could answer it.
+      setTimeout(function () {
+        show('spin', 'none');
+        show('actions', 'block');
+        window.location = openUrl;
+      }, 600);
     })();
   </script>
 </body>
